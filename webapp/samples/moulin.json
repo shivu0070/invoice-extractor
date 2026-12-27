@@ -1,0 +1,189 @@
+{
+ "id": "moulin",
+ "title": "Au bon moulin",
+ "language": "French company",
+ "currency": "EUR",
+ "items": 3,
+ "thumb": "/samples/moulin-thumb.png",
+ "needs_review": false,
+ "kind": "sample",
+ "filename": "fnfe_facture_ue.pdf",
+ "source_url": "https://raw.githubusercontent.com/ZUGFeRD/corpus/master/ZUGFeRDv2/fail/FNFE-factur-x-examples/Facture_UE_EN16931.pdf",
+ "pages": [
+  {
+   "number": 1,
+   "image": "/samples/moulin-1.png",
+   "width": 595,
+   "height": 842,
+   "columns": [
+    "Description",
+    "Quantity",
+    "Unit Price",
+    "Disc.",
+    "Price w/o Tax"
+   ],
+   "rows": [
+    [
+     "Nougat de l'Abbaye 250g",
+     "8 Unit(s)",
+     "4.55 €",
+     "10%",
+     "32.76 €"
+    ],
+    [
+     "Biscuits aux raisins 300g",
+     "20 Unit(s)",
+     "3.20 €",
+     "",
+     "64.00 €"
+    ],
+    [
+     "Huile d'olive à l'ancienne",
+     "100 Liter(s)",
+     "19.80 €",
+     "",
+     "1,980.00 €"
+    ]
+   ],
+   "fields": {
+    "invoice_number": "FA-2017-0008",
+    "invoice_date": "11/03/2017",
+    "subtotal": "2,076.76 €",
+    "discount": "",
+    "tax": "0.00 €",
+    "total": "2,076.76 €"
+   },
+   "checks": {
+    "needs_review": false,
+    "line_items": "not_checked",
+    "total": "ok",
+    "messages": []
+   },
+   "carried": 0.0,
+   "reading_notes": [],
+   "boxes": {
+    "fields": {
+     "invoice_number": [
+      0.1708,
+      0.1088,
+      0.2029,
+      0.0251
+     ],
+     "invoice_date": [
+      0.2598,
+      0.2638,
+      0.0826,
+      0.0133
+     ],
+     "subtotal": [
+      0.8649,
+      0.5754,
+      0.0652,
+      0.0133
+     ],
+     "discount": null,
+     "tax": [
+      0.8975,
+      0.5548,
+      0.0327,
+      0.0133
+     ],
+     "total": [
+      0.8649,
+      0.5754,
+      0.0652,
+      0.0133
+     ]
+    },
+    "cells": [
+     [
+      [
+       0.0573,
+       0.4665,
+       0.1694,
+       0.0119
+      ],
+      [
+       0.6092,
+       0.4665,
+       0.0476,
+       0.012
+      ],
+      [
+       0.7257,
+       0.4665,
+       0.0294,
+       0.0119
+      ],
+      [
+       0.7993,
+       0.4665,
+       0.0303,
+       0.0119
+      ],
+      [
+       0.8938,
+       0.4665,
+       0.0378,
+       0.0119
+      ]
+     ],
+     [
+      [
+       0.0573,
+       0.4881,
+       0.1664,
+       0.0119
+      ],
+      [
+       0.6008,
+       0.4881,
+       0.056,
+       0.012
+      ],
+      [
+       0.7257,
+       0.4881,
+       0.0294,
+       0.0119
+      ],
+      null,
+      [
+       0.8938,
+       0.4881,
+       0.0378,
+       0.0119
+      ]
+     ],
+     [
+      [
+       0.0573,
+       0.5097,
+       0.1656,
+       0.0119
+      ],
+      [
+       0.5923,
+       0.5097,
+       0.0666,
+       0.012
+      ],
+      [
+       0.7173,
+       0.5097,
+       0.0378,
+       0.0119
+      ],
+      null,
+      [
+       0.8728,
+       0.5097,
+       0.0588,
+       0.0119
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

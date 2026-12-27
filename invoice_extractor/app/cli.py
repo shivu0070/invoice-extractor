@@ -18,7 +18,7 @@ from ..core.pipeline import process_pdf
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="invoice_extractor",
                                  description=__doc__.splitlines()[0])
-    ap.add_argument("pdfs", nargs="+", type=Path, help="PDF file(s) to read")
+    ap.add_argument("pdfs", nargs="+", type=Path, help="PDF file(s), or a folder of them")
     ap.add_argument("--out", type=Path, default=Path("out"),
                     help="directory for the JSON output (default: ./out)")
     ap.add_argument("--host", default=OLLAMA_URL)
@@ -29,10 +29,15 @@ def main(argv: list[str] | None = None) -> int:
                          "first thing to look at when a page comes out wrong")
     args = ap.parse_args(argv)
 
-    files = [p for p in args.pdfs if p.is_file()]
-    missing = [p for p in args.pdfs if not p.is_file()]
+    # Folders and wildcards are expanded here because the Windows shells pass `*.pdf` through.
+    files, missing = [], []
+    for p in args.pdfs:
+        found = (sorted(p.glob("*.pdf")) if p.is_dir() else [p] if p.is_file()
+                 else sorted(p.parent.glob(p.name)) if "*" in p.name else [])
+        files += found
+        missing += [] if found else [p]
     for p in missing:
-        print(f"  skip (not a file): {p}", file=sys.stderr)
+        print(f"  skip (no PDF found): {p}", file=sys.stderr)
     if not files:
         print("no PDFs to process", file=sys.stderr)
         return 1
@@ -53,8 +58,17 @@ def main(argv: list[str] | None = None) -> int:
         def read(key, md):
             print(f"  read {key[:52]:52s}  {len(md):5d} chars", flush=True)
 
-        for res in process_pdf(pdf, host=args.host, ocr_model=args.ocr_model,
-                               llm_model=args.llm_model, on_page=report, on_ocr=read):
+        try:
+            results = process_pdf(pdf, host=args.host, ocr_model=args.ocr_model,
+                                  llm_model=args.llm_model, on_page=report, on_ocr=read)
+        except Exception as e:                                    # noqa: BLE001
+            # An unreadable file must not lose the rest of the batch.
+            n_pages += 1
+            n_err += 1
+            print(f"  {pdf.name[:52]:52s}  {e.__class__.__name__}: {e}", file=sys.stderr)
+            continue
+
+        for res in results:
             safe = res.key.replace("#", "_")
             (args.out / f"{safe}.json").write_text(
                 json.dumps(res.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8")

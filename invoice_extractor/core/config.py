@@ -68,4 +68,13 @@ UNSHARP_THRESHOLD = 3
 NUM_PREDICT = int(os.environ.get("NUM_PREDICT", "3000"))
 
 OCR_TIMEOUT = int(os.environ.get("OCR_TIMEOUT", "600"))
+#: Same cap for the text model. On a page with no line items it wrote empty rows until the 300s
+#: timeout: a third of the GPU time of a 33-page run. Hitting the cap is reported as an error.
+LLM_NUM_PREDICT = int(os.environ.get("LLM_NUM_PREDICT", "4096"))
+
 LLM_TIMEOUT = int(os.environ.get("LLM_TIMEOUT", "300"))
+
+#: Context window for the text model; 0 leaves Ollama's own default, which is what every number
+#: above was measured with. A server should set it: Ollama drops the start of a prompt that does
+#: not fit rather than failing, so a long page would lose rows without an error.
+LLM_NUM_CTX = int(os.environ.get("LLM_NUM_CTX", "0"))

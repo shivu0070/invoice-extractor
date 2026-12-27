@@ -1,0 +1,47 @@
+[
+ {
+  "id": "acme",
+  "title": "Acme GmbH",
+  "language": "German",
+  "currency": "EUR",
+  "items": 3,
+  "thumb": "/samples/acme-thumb.png",
+  "needs_review": true
+ },
+ {
+  "id": "azure-interior",
+  "title": "Azure Interior",
+  "language": "English",
+  "currency": "USD",
+  "items": 4,
+  "thumb": "/samples/azure-interior-thumb.png",
+  "needs_review": false
+ },
+ {
+  "id": "moulin",
+  "title": "Au bon moulin",
+  "language": "French company",
+  "currency": "EUR",
+  "items": 3,
+  "thumb": "/samples/moulin-thumb.png",
+  "needs_review": false
+ },
+ {
+  "id": "gearloose",
+  "title": "Gyro Gearloose",
+  "language": "German",
+  "currency": "EUR",
+  "items": 5,
+  "thumb": "/samples/gearloose-thumb.png",
+  "needs_review": false
+ },
+ {
+  "id": "logo-name",
+  "title": "Logo Name Company",
+  "language": "English",
+  "currency": "USD",
+  "items": 4,
+  "thumb": "/samples/logo-name-thumb.png",
+  "needs_review": false
+ }
+]

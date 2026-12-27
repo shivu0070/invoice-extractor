@@ -4,17 +4,17 @@ This module exists because I removed it and measured the cost. The first build o
 rendered pages straight from the PDF on the theory that "a vision model reads a rotated or
 skewed page fine". It does not:
 
-    ACER INVOICE 184.pdf#p2     5/55   without orientation     54/55  with it
-    July_2026.pdf#p3          11/14   without deskew          14/14  with it
+    rotated_invoice.pdf#p2      5/55   without orientation     54/55  with it
+    skewed_scan.pdf#p3        11/14   without deskew          14/14  with it
 
-`ACER INVOICE 184.pdf` carries `/Rotate 270` in the PDF and *still* needs a further 90 degrees
-after that is applied - the stored rotation is simply wrong about the content. July p3 sits at
+`rotated_invoice.pdf` carries `/Rotate 270` in the PDF and *still* needs a further 90 degrees
+after that is applied - the stored rotation is simply wrong about the content. The skewed scan sits at
 about 1.25 degrees, which is enough that its text rows stop reading as rows.
 
 Two rejected alternatives, both measured:
 
 * **Ink-projection orientation.** Sum ink per row and compare against the 90-degree rotation;
-  text lines should band strongly across the reading direction. It gets ACER p2 right but
+  text lines should band strongly across the reading direction. It gets the rotated page right but
   wants to rotate `invoice_1_upscaled` too, which is already correct and scores PERFECT - a
   false positive at 3.1x signal strength, so no threshold separates the two cases.
 * **Ask the OCR model twice and keep the better answer.** Robust, but doubles the cost of the
@@ -29,6 +29,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import cv2
@@ -40,7 +41,7 @@ from PIL import Image
 OSD_MIN_CONFIDENCE = 1.5
 
 #: OSD is run at full render resolution with an explicit --dpi: downscaling makes it bail with
-#: "Too few characters" on a sparse page like ACER p2, one small table on an otherwise empty A4.
+#: "Too few characters" on a sparse page like that one, one small table on an otherwise empty A4.
 OSD_DPI = 300
 
 SKEW_RANGE_DEG = 3.0
@@ -68,7 +69,11 @@ def osd_rotation(gray: np.ndarray) -> tuple[int, float]:
     exe = _tesseract()
     if not exe:
         return 0, -1.0
-    tmp = Path(os.environ.get("TEMP", ".")) / f"_osd_{os.getpid()}.png"
+    # A unique file per call: a name built from the process id is shared by every thread of a
+    # web server, so two uploads at once would read each other's page.
+    fd, name = tempfile.mkstemp(prefix="_osd_", suffix=".png")
+    os.close(fd)
+    tmp = Path(name)
     try:
         cv2.imwrite(str(tmp), gray)
         out = subprocess.run([exe, str(tmp), "stdout", "--psm", "0", "--dpi", str(OSD_DPI)],

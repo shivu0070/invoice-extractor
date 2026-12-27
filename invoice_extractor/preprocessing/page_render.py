@@ -7,8 +7,8 @@ and CLAHE. Two of those are gone and two are kept, and the split is measured, no
             (92.0% -> 87.7%) and was retained only for run-to-run determinism. Three further
             sweeps here agreed - see `config.UNSHARP_*`.
   KEPT      orientation + deskew. I dropped these in the first build on the theory that a
-            vision model reads a crooked page fine. It does not: ACER p2 fell to 5/55 from
-            54/55, and July p3 to 11/14 from 14/14. See `orient` for the numbers.
+            vision model reads a crooked page fine. It does not: the rotated page fell to 5/55 from
+            54/55, and the skewed scan to 11/14 from 14/14. See `orient` for the numbers.
 """
 from __future__ import annotations
 

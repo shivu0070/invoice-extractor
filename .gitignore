@@ -5,3 +5,6 @@ out/
 venv/
 .venv/
 .env
+
+# Real business invoices and private evaluation data: never commit
+test_data/

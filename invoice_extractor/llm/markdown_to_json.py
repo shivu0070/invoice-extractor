@@ -29,7 +29,9 @@ import json
 import re
 import urllib.request
 
-from ..core.config import LLM_MODEL, LLM_TIMEOUT, OLLAMA_URL
+from ..core.config import LLM_MODEL, LLM_NUM_CTX, LLM_NUM_PREDICT, LLM_TIMEOUT, OLLAMA_URL
+from .cleanup import drop_footer, restore_columns
+from .totals import repair_envelope
 
 ENVELOPE_FIELDS = ["invoice_number", "invoice_date", "subtotal", "discount",
                    "tax", "total"]
@@ -67,6 +69,9 @@ SCHEMA = {
     "required": ["columns", "rows"] + ENVELOPE_FIELDS,
 }
 
+#: This many blank rows at the end of a cut-off reply is a loop, not an invoice.
+LOOP_ROWS = 20
+
 _HTML_TAG = re.compile(r"<[^<>]{0,120}>")
 _HTML_BR = re.compile(r"<br\s*/?>", re.I)
 
@@ -90,26 +95,84 @@ def _detag(v: str) -> str:
 
 
 def _chat(system: str, user: str, schema: dict, host: str, model: str, timeout: int) -> str:
+    options: dict = {"temperature": 0, "num_predict": LLM_NUM_PREDICT}
+    if LLM_NUM_CTX:
+        options["num_ctx"] = LLM_NUM_CTX
     body = {"model": model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
-            "stream": False, "options": {"temperature": 0}, "format": schema}
+            "stream": False, "options": options, "format": schema}
     req = urllib.request.Request(host.rstrip("/") + "/api/chat",
                                  data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8")).get("message", {}).get("content", "")
+        reply = json.loads(resp.read().decode("utf-8"))
+    text = reply.get("message", {}).get("content", "")
+    if reply.get("done_reason") == "length":
+        text = _without_loop(text)
+        if not text:
+            raise ValueError("model reply was cut off before the JSON was complete")
+    return text
+
+
+def _without_loop(raw: str) -> str:
+    """A cut-off reply up to where it began writing blank rows, closed as valid JSON; else "".
+
+    With no line items to copy the model can write blank rows until it is stopped. Everything
+    before them is sound. A reply cut off among rows that hold anything must stay an error:
+    returning part of a real table would lose rows silently.
+    """
+    start = re.search(r'"rows"\s*:\s*\[', raw)
+    if not start:
+        return ""
+    rows, at, dec = [], start.end(), json.JSONDecoder()
+    while True:
+        at += len(raw[at:]) - len(raw[at:].lstrip(" \t\r\n,"))
+        try:
+            row, at = dec.raw_decode(raw, at)
+        except ValueError:
+            break
+        rows.append(row)
+    n = len(rows)
+    while n and not any(rows[n - 1]):
+        n -= 1
+    if len(rows) - n < LOOP_ROWS:
+        return ""
+    return raw[:start.end()] + json.dumps(rows[:n])[1:-1] + "]}"
 
 
 def _parse(raw: str) -> dict:
-    try:
-        return json.loads(raw)
-    except json.JSONDecodeError:
-        m = re.search(r"\{.*\}", raw, re.S)
+    """The reply as a dict. Raises on anything else: an unreadable reply returned as an empty
+    result looks exactly like an invoice with nothing on it."""
+    m = re.search(r"\{.*\}", raw, re.S)
+    for text in (raw, m.group(0) if m else ""):
         try:
-            return json.loads(m.group(0)) if m else {}
+            obj = json.loads(text)
         except json.JSONDecodeError:
-            return {}
+            continue
+        if isinstance(obj, dict):
+            return obj
+    raise ValueError("model reply was not valid JSON")
+
+
+def _unique(columns: list[str]) -> list[str]:
+    """Number repeated headings: `Amount, Amount` -> `Amount, Amount (2)`. Rows are keyed by
+    heading, so without this the second column silently overwrites the first."""
+    out: list[str] = []
+    for c in columns:
+        name, n = c, 2
+        while name in out:
+            name, n = f"{c} ({n})", n + 1
+        out.append(name)
+    return out
+
+
+def tidy(columns: list[str], rows: list[list[str]], envelope: dict, md_text: str) -> tuple:
+    """The code-side repairs: `(columns, rows keyed by heading, envelope)`."""
+    columns, rows = restore_columns(columns, rows, md_text)
+    columns = _unique(columns)
+    rows = [dict(zip(columns, r)) for r in drop_footer(rows, envelope)]
+    return columns, rows, repair_envelope(envelope, columns, rows, md_text)
 
 
 def extract(md_text: str, host: str = OLLAMA_URL, model: str = LLM_MODEL,
@@ -121,13 +184,13 @@ def extract(md_text: str, host: str = OLLAMA_URL, model: str = LLM_MODEL,
                 SCHEMA, host, model, timeout)
     obj = _parse(raw)
     columns = [_detag(str(c)) for c in (obj.get("columns") or [])]
+    envelope = {f: _detag(str(obj.get(f, "") or "")) for f in ENVELOPE_FIELDS}
     rows = []
     for r in obj.get("rows") or []:
         if not isinstance(r, list):
             continue
         cells = [("" if v is None else _detag(str(v))) for v in r]
         # Pad or trim to the column count so a short row never silently shifts its cells left.
-        cells = (cells + [""] * len(columns))[:len(columns)]
-        rows.append({c: cells[i] for i, c in enumerate(columns)})
-    return {"columns": columns, "rows": rows,
-            "envelope": {f: _detag(str(obj.get(f, "") or "")) for f in ENVELOPE_FIELDS}}
+        rows.append((cells + [""] * len(columns))[:len(columns)])
+    columns, rows, envelope = tidy(columns, rows, envelope, md_text)
+    return {"columns": columns, "rows": rows, "envelope": envelope}

@@ -17,6 +17,7 @@ from ..llm import markdown_to_json as _extract
 from ..ocr import lightonocr as _ocr
 from ..preprocessing import preprocess as _pre
 from ..preprocessing import page_render as _render
+from .checks import check, line_sum
 from .config import LLM_MODEL, OCR_MODEL, OLLAMA_URL
 
 
@@ -28,10 +29,14 @@ class PageResult:
     rows: list = field(default_factory=list)
     envelope: dict = field(default_factory=dict)
     error: str = ""
+    carried: float = 0.0           #: line amounts on earlier pages of the same invoice
 
     def to_dict(self) -> dict:
         d = {"page": self.key, "columns": self.columns, "rows": self.rows,
              "envelope": self.envelope}
+        if not self.error:
+            d["checks"] = check(self.columns, self.rows, self.envelope, self.markdown,
+                                self.carried)
         if self.error:
             d["error"] = self.error
         return d
@@ -83,6 +88,7 @@ def process_pdf(pdf: Path, host: str = OLLAMA_URL, ocr_model: str = OCR_MODEL,
             on_ocr(key, md)
 
     out = []
+    carried: dict[str, float] = {}
     for key, md, err in read:
         if err:
             res = PageResult(key=key, markdown=md, error=err)
@@ -94,6 +100,10 @@ def process_pdf(pdf: Path, host: str = OLLAMA_URL, ocr_model: str = OCR_MODEL,
             except Exception as e:                                # noqa: BLE001
                 res = PageResult(key=key, markdown=md,
                                  error=f"extract: {e.__class__.__name__}: {e}")
+        if not res.error:
+            number = res.envelope.get("invoice_number", "")
+            res.carried = carried.get(number, 0.0) if number else 0.0
+            carried[number] = res.carried + line_sum(res.columns, res.rows)
         out.append(res)
         if on_page:
             on_page(res)

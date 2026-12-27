@@ -51,7 +51,7 @@ def cell_eq(a, b) -> bool:
         return True
     if na == nb:
         # Exact after norm wins outright - never let the numeric coercion override a real
-        # match. `parse_number` will read a float out of "FUEL(7841AB04, 7718AB04)-REIMBURSEMENT"
+        # match. `parse_number` will read a float out of "FUEL(1234XY01, 5678XY02)-REIMBURSEMENT"
         # letters and all, and a different one out of the same text without the comma-space,
         # which would flip two identical strings to "wrong".
         return True
@@ -136,6 +136,27 @@ def score_page(src_header, src_rows, got_columns, got_row_dicts) -> tuple:
     return right, wrong, blank, detail
 
 
+def score_envelope(truth: dict, results: dict, verbose: bool = False) -> dict:
+    """Invoice number, date and totals. `invented` is a value where the page prints none."""
+    n = {"right": 0, "wrong": 0, "blank": 0, "invented": 0}
+    for key, want in truth.items():
+        got = (results.get(key) or {}).get("envelope") or {}
+        for field, w in want.items():
+            g = got.get(field, "")
+            if not norm(w):
+                kind = "invented" if norm(g) else ""
+            elif not norm(g):
+                kind = "blank"
+            else:
+                kind = "right" if cell_eq(w, g) else "wrong"
+            if not kind:
+                continue
+            n[kind] += 1
+            if verbose and kind != "right":
+                print(f"  {key[:44]:44s} {field:14s} {kind:8s} want={w!r} got={g!r}")
+    return n
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--truth", type=Path, required=True, help="directory of <page key>.md")
@@ -167,7 +188,7 @@ def main(argv=None) -> int:
             d = json.loads(f.read_text(encoding="utf-8"))
             results[d.get("page") or f.stem.replace("_p", "#p")] = d
 
-    tot_r = tot_w = tot_b = perfect = scored = missing = 0
+    tot_r = tot_w = tot_b = perfect = scored = missing = extra = 0
     print(f"\n{'page':46s} {'result':>10s} {'rows':>8s}")
     print("-" * 70)
     for md in sorted(args.truth.glob("*.md")):
@@ -188,6 +209,7 @@ def main(argv=None) -> int:
         ok = (w == 0 and b == 0 and r + w + b > 0)
         perfect += ok
         n_got = len(got.get("rows") or [])
+        extra += max(0, n_got - len(rows))
         tag = "PERFECT" if ok else f"{r}/{r + w + b}"
         # Row count is printed beside the score because over-capture is invisible in the
         # percentage: a page that swallows five footer rows can still score well.
@@ -200,8 +222,15 @@ def main(argv=None) -> int:
     print("-" * 70)
     if missing:
         print(f"!! {missing} truth page(s) had no result")
+    env_file = args.truth / "envelope.json"
+    if env_file.is_file():
+        n = score_envelope(json.loads(env_file.read_text(encoding="utf-8")), results, args.verbose)
+        asked = n["right"] + n["wrong"] + n["blank"]
+        print(f"\n=== invoice fields: right={n['right']} wrong={n['wrong']} blank={n['blank']} "
+              f"invented={n['invented']}  strict={100 * n['right'] / max(asked, 1):.1f}% ===")
     print(f"\n=== right={tot_r} wrong={tot_w} blank={tot_b}  "
-          f"strict={100 * tot_r / tot if tot else 0:.1f}%  perfect={perfect}/{scored} ===")
+          f"strict={100 * tot_r / tot if tot else 0:.1f}%  perfect={perfect}/{scored}  "
+          f"extra rows={extra} ===")
     print("--- reference: geometry pipeline 414/10/0 97.6% 12/16 | "
           "raw LightOnOCR markdown 406/38/1 91.2% 11/16 ---")
     return 0

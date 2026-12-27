@@ -1,0 +1,6 @@
+# The demo page: requirements.txt plus the web server.
+-r requirements.txt
+fastapi==0.162.5
+uvicorn==0.54.0
+python-multipart==0.0.32
+httpx==0.29.0

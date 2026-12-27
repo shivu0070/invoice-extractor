@@ -1,0 +1,227 @@
+{
+ "id": "logo-name",
+ "title": "Logo Name Company",
+ "language": "English",
+ "currency": "USD",
+ "items": 4,
+ "thumb": "/samples/logo-name-thumb.png",
+ "needs_review": false,
+ "kind": "sample",
+ "filename": "aws_textract_random_invoice2.pdf",
+ "source_url": "https://raw.githubusercontent.com/aws-samples/amazon-textract-invoice-processor/main/random_invoice2.pdf",
+ "pages": [
+  {
+   "number": 1,
+   "image": "/samples/logo-name-1.png",
+   "width": 612,
+   "height": 792,
+   "columns": [
+    "QUANTITY",
+    "ITEM #",
+    "DESCRIPTION",
+    "UNIT PRICE",
+    "DISCOUNT",
+    "LINE TOTAL"
+   ],
+   "rows": [
+    [
+     "1",
+     "",
+     "Product description 1",
+     "$1000",
+     "",
+     "$1000"
+    ],
+    [
+     "2",
+     "",
+     "Product description 2",
+     "$1000",
+     "",
+     "$2000"
+    ],
+    [
+     "1",
+     "",
+     "Product description 3",
+     "$1000",
+     "",
+     "$1000"
+    ],
+    [
+     "3",
+     "",
+     "Product description 4",
+     "$1000",
+     "",
+     "$3000"
+    ]
+   ],
+   "fields": {
+    "invoice_number": "123PQR456",
+    "invoice_date": "01-May-2021",
+    "subtotal": "$7000",
+    "discount": "",
+    "tax": "$1400",
+    "total": "$8400"
+   },
+   "checks": {
+    "needs_review": false,
+    "line_items": "ok",
+    "total": "ok",
+    "messages": []
+   },
+   "carried": 0.0,
+   "reading_notes": [],
+   "boxes": {
+    "fields": {
+     "invoice_number": [
+      0.7196,
+      0.1254,
+      0.1079,
+      0.0172
+     ],
+     "invoice_date": [
+      0.0792,
+      0.1257,
+      0.1155,
+      0.0172
+     ],
+     "subtotal": [
+      0.8737,
+      0.6881,
+      0.0469,
+      0.014
+     ],
+     "discount": null,
+     "tax": [
+      0.8737,
+      0.7072,
+      0.0469,
+      0.014
+     ],
+     "total": [
+      0.8737,
+      0.7263,
+      0.0469,
+      0.014
+     ]
+    },
+    "cells": [
+     [
+      [
+       0.0792,
+       0.5513,
+       0.01,
+       0.0156
+      ],
+      null,
+      [
+       0.2918,
+       0.5513,
+       0.1848,
+       0.0156
+      ],
+      [
+       0.5059,
+       0.5513,
+       0.05,
+       0.0156
+      ],
+      null,
+      [
+       0.778,
+       0.5513,
+       0.05,
+       0.0156
+      ]
+     ],
+     [
+      [
+       0.0792,
+       0.578,
+       0.01,
+       0.0156
+      ],
+      null,
+      [
+       0.2918,
+       0.578,
+       0.1848,
+       0.0156
+      ],
+      [
+       0.5059,
+       0.578,
+       0.05,
+       0.0156
+      ],
+      null,
+      [
+       0.778,
+       0.578,
+       0.05,
+       0.0156
+      ]
+     ],
+     [
+      [
+       0.0792,
+       0.6044,
+       0.01,
+       0.0156
+      ],
+      null,
+      [
+       0.2918,
+       0.6044,
+       0.1848,
+       0.0156
+      ],
+      [
+       0.5059,
+       0.6044,
+       0.05,
+       0.0156
+      ],
+      null,
+      [
+       0.778,
+       0.6044,
+       0.05,
+       0.0156
+      ]
+     ],
+     [
+      [
+       0.0792,
+       0.6307,
+       0.01,
+       0.0156
+      ],
+      null,
+      [
+       0.2918,
+       0.6307,
+       0.1848,
+       0.0156
+      ],
+      [
+       0.5059,
+       0.6307,
+       0.05,
+       0.0156
+      ],
+      null,
+      [
+       0.778,
+       0.6307,
+       0.05,
+       0.0156
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
