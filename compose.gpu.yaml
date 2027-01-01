@@ -1,0 +1,11 @@
+# Gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Docker Desktop on Windows
+# has it). 4 GB of video memory is enough.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

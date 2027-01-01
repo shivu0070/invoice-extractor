@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 27 December 2026
+Last updated: 1 January 2027
 
 ## The goal
 
@@ -24,9 +24,9 @@ Both models are open and fit a 4 GB graphics card. No paid AI API is used.
 | Step | Status |
 |---|---|
 | 1. Measure accuracy on unseen invoices and fix what matters | Done |
-| 2. Server and demo page | Built; design review in progress; uploads switched off |
-| 3. Docker, so a client can run it themselves | Not started |
-| 4. GitHub Actions: test every push, deploy from main | Not started |
+| 2. Server and demo page | Done; design approved. Public uploads still need Modal |
+| 3. Docker, so a client can run it themselves | Written and image tested; `docker compose up` not run |
+| 4. GitHub Actions: test every push, deploy from main | Written; not yet run on GitHub |
 | 5. Deploy, test as a visitor, case study, portfolio link | Not started |
 
 ## What we did, and why
@@ -88,16 +88,19 @@ A separate review of the page and server found 12 problems. All 12 were fixed.
 ## What is left
 
 **Step 2, to finish**
-- [ ] Owner's review of the design
-- [ ] Connect uploads to the real models, and try real uploads through the page
+- [x] Owner's review of the design
+- [x] Try real uploads with the real models (three, through the server's API on Linux)
+- [ ] Connect public uploads to Modal
 
 **Step 3, Docker**
-- [ ] Dockerfile and compose file, with a memory limit
-- [ ] Run the tests on Linux; so far they have only run on Windows
+- [x] Dockerfile and compose file, with a memory limit
+- [x] Run the tests on Linux: all 270 passed inside the image
+- [ ] Run `docker compose up` on a machine with Docker, including the GPU file
 
 **Step 4, GitHub Actions**
-- [ ] Run the tests on every push
-- [ ] Deploy to Modal from main; the owner adds the Modal token as a GitHub secret
+- [x] Workflows written: tests on every push, deploy from main, a compose check
+- [ ] Push them and see them pass
+- [ ] The owner adds the Modal token as the secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`
 
 **Step 5, go live**
 - [ ] Deploy and test as a visitor, including Safari, Firefox and a real phone
@@ -120,8 +123,8 @@ A separate review of the page and server found 12 problems. All 12 were fixed.
 ## Rules we keep
 
 - Real business invoices stay out of this repo, the demo and the cloud. Only published samples are used.
-- Cloud GPU work stays inside a small budget, one GPU at a time. Testing had cost about $0.40 by
-  25 December 2026.
+- Cloud GPU work stays inside a small budget, one GPU at a time. Testing had cost about $0.47 by
+  1 January 2027.
 - Every accuracy figure says what it was measured on.
 
 ## Try it

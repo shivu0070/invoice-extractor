@@ -1,0 +1,13 @@
+# Only what is listed below reaches the image. Anything new, such as private test data or a
+# token file, stays out unless it is added here on purpose.
+*
+!requirements.txt
+!requirements-web.txt
+!constraints.txt
+!invoice_extractor
+!webapp
+!scripts
+!tests
+!examples
+**/__pycache__
+**/*.pyc

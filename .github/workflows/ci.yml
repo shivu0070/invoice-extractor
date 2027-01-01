@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # The tests run inside the image, on the same versions a client would run.
+      - run: docker build --target test .
+
+  deploy:
+    name: Deploy to Modal
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time, and never stop one half way.
+    concurrency:
+      group: deploy-modal
+      cancel-in-progress: false
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - name: Skip if the Modal token has not been added
+        if: env.MODAL_TOKEN_ID == '' || env.MODAL_TOKEN_SECRET == ''
+        run: echo "::warning::Not deployed. Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET as repository secrets."
+      - uses: actions/checkout@v7
+        if: env.MODAL_TOKEN_ID != '' && env.MODAL_TOKEN_SECRET != ''
+      - uses: actions/setup-python@v7
+        if: env.MODAL_TOKEN_ID != '' && env.MODAL_TOKEN_SECRET != ''
+        with:
+          python-version: "3.11"
+      # Deploying costs an image build at most. No GPU starts until something calls the app.
+      - name: Deploy
+        if: env.MODAL_TOKEN_ID != '' && env.MODAL_TOKEN_SECRET != ''
+        run: |
+          pip install modal==1.6.4
+          modal deploy modal_app.py

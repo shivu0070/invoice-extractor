@@ -1,0 +1,66 @@
+name: Compose
+
+# Starts everything the way a client would and reads one invoice on the CPU. It downloads both
+# models, so it runs only when the Docker files change, or from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Dockerfile
+      - compose.yaml
+      - constraints.txt
+      - requirements*.txt
+      - .dockerignore
+      - .github/workflows/compose.yml
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    name: docker compose up
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --detach --build
+      - name: Read a made-up invoice through the page's API
+        run: |
+          docker compose exec -T app python - <<'EOF'
+          import time
+          import httpx
+          import pymupdf
+
+          base = "http://127.0.0.1:8000"
+          for _ in range(60):
+              try:
+                  config = httpx.get(base + "/api/config").json()
+                  break
+              except httpx.HTTPError:
+                  time.sleep(1)
+          assert config["uploads"] == "on", config
+
+          with pymupdf.open() as doc:
+              page = doc.new_page()
+              page.insert_text((60, 80), "INVOICE A-1001", fontsize=18)
+              rows = [("Item", "Qty", "Price", "Amount"), ("Bolt", "6", "10.00", "60.00"),
+                      ("Nut", "8", "5.00", "40.00"), ("", "", "Total", "100.00")]
+              for i, row in enumerate(rows):
+                  for x, text in zip((60, 260, 340, 440), row):
+                      page.insert_text((x, 160 + 30 * i), text, fontsize=14)
+              pdf = doc.tobytes()
+
+          r = httpx.post(base + "/api/extract", timeout=60,
+                         files={"file": ("made-up.pdf", pdf, "application/pdf")})
+          assert r.status_code == 202, r.text
+          job = r.json()["job"]
+          while (got := httpx.get(f"{base}/api/jobs/{job}", timeout=30).json())["state"] not in ("done", "error"):
+              time.sleep(5)
+          assert got["state"] == "done", got
+          found = got["result"]["pages"][0]
+          print(found["columns"], found["rows"], found["fields"])
+          assert found["rows"], "no rows came back"
+          EOF
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200

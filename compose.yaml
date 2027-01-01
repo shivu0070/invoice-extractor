@@ -1,0 +1,67 @@
+# The whole thing on one machine. Invoices never leave it.
+#
+#     docker compose up --build                                            # CPU
+#     docker compose -f compose.yaml -f compose.gpu.yaml up --build        # NVIDIA GPU
+#
+# Then open http://localhost:8000. The first start downloads both models (a few GB).
+name: invoice-extractor
+
+x-ollama: &ollama
+  image: ollama/ollama:${OLLAMA_VERSION:-0.40.26}
+
+services:
+  ollama:
+    <<: *ollama
+    volumes:
+      - models:/root/.ollama
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: 30m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 8g
+    restart: unless-stopped
+
+  # Runs once and stops. A model that is already downloaded is not fetched again.
+  models:
+    <<: *ollama
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for m in "${OCR_MODEL:-maternion/LightOnOCR-2:1b}" "${LLM_MODEL:-llama3.2:3b-instruct-q4_K_M}"; do
+          ollama show "$$m" > /dev/null 2>&1 || ollama pull "$$m"
+        done
+    restart: "no"
+
+  app:
+    build: .
+    image: invoice-extractor
+    depends_on:
+      models:
+        condition: service_completed_successfully
+    environment:
+      EXTRACTOR: ollama
+      OLLAMA_URL: http://ollama:11434
+      OCR_MODEL: ${OCR_MODEL:-maternion/LightOnOCR-2:1b}
+      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b-instruct-q4_K_M}
+      # Without this Ollama drops the start of a long page without saying so.
+      LLM_NUM_CTX: "8192"
+      # The public demo allows 5. On your own machine that would only get in the way.
+      UPLOADS_PER_HOUR: ${UPLOADS_PER_HOUR:-100}
+    # Reachable from this computer only. There is no login, so do not open it to a network.
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    init: true
+    mem_limit: 2g
+    restart: unless-stopped
+
+volumes:
+  models:

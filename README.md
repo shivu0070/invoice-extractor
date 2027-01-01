@@ -97,8 +97,33 @@ pip install -r requirements-web.txt
 python -m uvicorn webapp.server:app --port 8000 --no-proxy-headers
 ```
 
-Uploads are off by default. `EXTRACTOR=ollama` is meant to read them with the models on this machine;
-it has only been tested with a stand-in model server.
+Uploads are off by default. `EXTRACTOR=ollama` reads them with the models on this machine.
+
+## Run it with Docker
+
+The whole thing on one machine, so invoices never leave it:
+
+```
+docker compose up --build
+```
+
+With an NVIDIA GPU:
+
+```
+docker compose -f compose.yaml -f compose.gpu.yaml up --build
+```
+
+Then open `http://localhost:8000`. The first start downloads both models (a few GB). The page has no
+login, so it is reachable from that computer only. Only the samples, without any model:
+
+```
+docker build -t invoice-extractor .
+docker run --rm -p 127.0.0.1:8000:8000 invoice-extractor
+```
+
+`docker build --target test .` runs the tests inside the image. The image has been built and tested
+on Linux on Modal, with three uploads read by the real models on a T4. `docker compose up` itself
+has not been run yet.
 
 ## Run it on Modal
 
@@ -119,6 +144,14 @@ pytest
 ```
 
 The tests use a stand-in model server, so they need neither Ollama nor a GPU.
+
+## GitHub Actions
+
+- Every push and pull request: the tests run inside the Docker image.
+- A push to `main` whose tests pass deploys `modal_app.py`. It needs the repository secrets
+  `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`; without them the deploy is skipped with a warning.
+  This deploys the model code only. It is not a public web page.
+- When the Docker files change: `docker compose up` is started and one made-up invoice is read.
 
 ## Scoring
 
