@@ -27,7 +27,7 @@ Both models are open and fit a 4 GB graphics card. No paid AI API is used.
 | 2. Server and demo page | Done; redesigned as a start page and a review screen |
 | 3. Docker, so a client can run it themselves | Done; the GPU file has not been run |
 | 4. GitHub Actions: test every push, deploy from main | Tests pass on GitHub; deploy waits for the Modal token |
-| 5. Deploy, test as a visitor, case study, portfolio link | [Live](https://shivu0070--invoice-extractor-web.us-east.modal.run); portfolio link not published |
+| 5. Deploy, test as a visitor, case study, portfolio link | [Live](https://shivu0070--invoice-extractor-web.us-east.modal.run); portfolio link published |
 
 ## What we did, and why
 
@@ -108,7 +108,7 @@ A separate review of the page and server found 12 problems. All 12 were fixed.
 - [ ] Test Safari, Firefox and a real phone
 - [ ] Send a webhook to a real address
 - [x] One-page [case study](CASE_STUDY.md)
-- [ ] Publish the portfolio link
+- [x] Publish the portfolio link
 - [ ] Set a spend budget in Modal's settings, as a second limit
 
 **Worth doing for accuracy**
