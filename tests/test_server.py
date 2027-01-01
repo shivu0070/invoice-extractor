@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -96,13 +97,50 @@ def is_error(r, status):
 # --------------------------------------------------------------------------- pages and samples
 
 def test_the_real_app_starts_with_uploads_off(monkeypatch):
-    for name in ("off", "modal", "nonsense"):
+    for name in ("off", "nonsense"):
         assert extractor.choose(name) is None
     monkeypatch.delenv("EXTRACTOR", raising=False)
     c = client(extractor.choose())
     assert c.get("/api/config").json() == {"uploads": "off", "max_mb": 10, "max_pages": 5,
-                                           "per_hour": 5}
+                                           "per_hour": 5, "notice": ""}
     assert is_error(send(c), 503) and "samples" in send(c).json()["error"]
+
+
+def fake_modal(monkeypatch, used, calls):
+    """Stands in for the `modal` package: the counter and the GPU call."""
+    answer = {"pages": [{"page": "invoice.pdf#p1", "markdown": "m", "columns": COLS,
+                         "rows": [{"Item": "Bolt", "Amount": "60.00"}], "envelope": {}, "carried": 5.0}]}
+
+    class Call:
+        def get(self, timeout):
+            return answer
+
+    class Extract:
+        def spawn(self, name, data):
+            calls.append(data)
+            return Call()
+
+    class Remote:
+        extract = Extract()
+
+    fake = types.SimpleNamespace(
+        Dict=types.SimpleNamespace(from_name=lambda *a, **k: used),
+        Cls=types.SimpleNamespace(from_name=lambda *a: Remote))
+    monkeypatch.setitem(sys.modules, "modal", fake)
+
+
+def test_cloud_reads_through_modal_until_the_day_is_used_up(monkeypatch):
+    used, calls = {}, []
+    fake_modal(monkeypatch, used, calls)
+    monkeypatch.setenv("UPLOADS_PER_DAY", "2")
+    extract = extractor.choose("modal")
+    for _ in range(2):
+        pages = extract(b"pdf", lambda *a: None)
+    assert pages[0].rows == [{"Item": "Bolt", "Amount": "60.00"}] and pages[0].carried == 5.0
+    with pytest.raises(extractor.Rejected, match="tomorrow"):
+        extract(b"pdf", lambda *a: None)
+    assert len(calls) == 2 and list(used.values()) == [2]
+    assert client(extract).get("/api/config").json()["notice"] == extract.notice
 
 
 def test_home_with_and_without_the_page(monkeypatch, tmp_path):

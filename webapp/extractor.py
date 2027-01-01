@@ -5,7 +5,7 @@ reports progress. `EXTRACTOR` chooses one:
 
     off      no uploads, samples only (default)
     ollama   the pipeline on this machine
-    modal    not built yet, behaves as `off`
+    modal    the pipeline on a Modal GPU, through the app in modal_app.py
 
 A visitor's PDF is never opened in this process: see `pdf_worker.py`.
 """
@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 from .pdf_worker import BROKEN
@@ -126,15 +127,54 @@ def ollama(data: bytes, on_state) -> list:
     return [PageResult(**p) for p in got["pages"]]
 
 
+def _count_today() -> None:
+    """One more upload against today's limit for all visitors together, which is what bounds the
+    GPU bill. Kept in Modal, so a restart of the web server does not reset it."""
+    import modal
+
+    limit = int(os.environ.get("UPLOADS_PER_DAY") or 8)
+    used = modal.Dict.from_name("invoice-extractor-usage", create_if_missing=True)
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    n = used.get(day, 0)
+    if n >= limit:
+        raise Rejected("The demo has read as many uploads as it can pay for today. Try again "
+                       "tomorrow, or open one of the samples.")
+    used[day] = n + 1
+
+
+def cloud(data: bytes, on_state) -> list:
+    """The pipeline on a Modal GPU."""
+    import modal
+
+    from invoice_extractor.core.pipeline import PageResult
+
+    _count_today()
+    on_state("starting", "Reading on a cloud GPU.")
+    remote = modal.Cls.from_name("invoice-extractor", "Extractor")()
+    call = remote.extract.spawn("invoice.pdf", data)
+    try:
+        got = call.get(timeout=float(os.environ.get("JOB_SECONDS") or 900))
+    except TimeoutError:
+        call.cancel()
+        raise Rejected("Reading this invoice took too long, so it was stopped. Try again, or open "
+                       "one of the samples.") from None
+    return [PageResult(key=p["page"], markdown=p["markdown"], columns=p["columns"],
+                       rows=p["rows"], envelope=p["envelope"], error=p.get("error", ""),
+                       carried=p.get("carried", 0.0)) for p in got["pages"]]
+
+
+#: Shown beside the upload button: the visitor should know where the file goes.
+cloud.notice = "Your file is sent to Modal, a cloud GPU service, to be read."
+
+
 def choose(name: str | None = None):
     """The extractor named by `EXTRACTOR`, or None when uploads are off."""
     name = (name if name is not None else os.environ.get("EXTRACTOR", "off")).strip().lower()
     if name == "ollama":
         return ollama
     if name == "modal":
-        # TODO at deployment: call `Extractor.extract` in modal_app.py and return PageResults.
-        log.warning("EXTRACTOR=modal is not built yet, so uploads are off.")
-    elif name not in ("", "off"):
+        return cloud
+    if name not in ("", "off"):
         log.warning("EXTRACTOR=%s is unknown, so uploads are off.", name)
     return None
 

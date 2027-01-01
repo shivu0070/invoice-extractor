@@ -5,69 +5,135 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Invoice Extractor</title>
 <meta name="description" content="Turns a PDF invoice into data you can check, correct and export.">
-<meta name="theme-color" content="#cfd8d4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131a18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbf4e8">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/styles.css">
 <link rel="modulepreload" href="/static/viewer.js">
 <link rel="modulepreload" href="/static/exports.js">
 <script type="module" src="/static/app.js"></script>
 </head>
-<body>
-<a class="skip" href="#data">Skip to the Data</a>
+<body data-view="start">
+<a class="skip" href="#main">Skip to Content</a>
 
 <header class="top">
-  <h1 translate="no">Invoice Extractor</h1>
-  <p>Turns a PDF invoice into data you can check, correct and export.</p>
+  <a class="brand" href="/" id="home"><svg class="bird" viewBox="0 0 40 32" aria-hidden="true"><path d="M2 4l17 8 3 11z" fill="currentColor" opacity=".65"/><path d="M19 12L39 5l-9 7-8 11z" fill="currentColor"/><path d="M22 23L8 31l9-15z" fill="currentColor" opacity=".85"/></svg><h1 translate="no">Invoice Extractor</h1></a>
+  <ol class="stepper" aria-label="Progress">
+    <li class="done">Upload</li><li id="step-review" class="now">Review</li><li id="step-export">Export</li>
+  </ol>
   <nav aria-label="About this demo">
-    <a href="#how">How It Works</a>
-    <a href="https://github.com/shivu0070/invoice-extractor" rel="noopener">GitHub</a>
+    <a href="#how">How it works</a>
+    <a href="#accuracy">Accuracy</a>
+    <a class="gh" href="https://github.com/shivu0070/invoice-extractor" rel="noopener">GitHub</a>
   </nav>
+  <button type="button" class="btn main" id="new">+ New upload</button>
 </header>
 
-<main class="desk">
+<div id="notice" class="notice" role="alert" hidden></div>
+
+<main id="main" tabindex="-1">
+<div class="start">
+  <section class="hero">
+    <div class="pitch">
+      <h2>From scanned invoices to structured data.</h2>
+      <p class="lead">Turn PDF invoices into editable tables. Check flagged values before exporting CSV or JSON.</p>
+      <div id="drop" class="drop">
+        <input type="file" id="file" name="file" accept="application/pdf,.pdf" hidden>
+        <div class="cta">
+          <button type="button" id="pick" class="btn main big">Upload invoice</button>
+          <button type="button" id="try" class="btn big">Try a sample</button>
+        </div>
+        <p class="limits"><span id="drop-hint" hidden>Or drop a PDF anywhere. </span><span id="limits">Checking whether uploads are on…</span></p>
+        <div id="job" class="job" role="status" hidden></div>
+        <div id="ready" class="ready" role="status" hidden></div>
+        <p id="upload-error" class="err" role="alert" hidden></p>
+      </div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="grid-paper"></div>
+      <div class="sticky-note"><i></i><i></i><i></i></div>
+      <div class="scan">
+        <b>ACME OFFICE SUPPLIES</b>
+        <div class="scan-meta"><span>123 Market St.<br>Riverton, CA 94063</span><span><strong>Invoice #1048</strong><br>Date: 12 May 2026</span></div>
+        <table class=""><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr><tr><td>Paper boxes</td><td>2</td><td>$50.00</td><td class="">$100.00</td></tr><tr><td>Desk lamps</td><td>3</td><td>$80.00</td><td class="hl">$240.00</td></tr><tr><td>Binders</td><td>4</td><td>$10.00</td><td class="">$40.00</td></tr></table>
+        <p class="scan-total">Total: <strong>$380.00</strong></p>
+        <span class="received">RECEIVED<br>14 MAY 2026</span>
+      </div>
+      <svg class="arrow" viewBox="0 0 90 60"><path d="M4 12C34 0 66 10 72 46M60 38l12 12 8-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="out"><table class=""><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr><tr><td>Paper boxes</td><td>2</td><td>$50.00</td><td class="">$100.00</td></tr><tr><td>Desk lamps</td><td>3</td><td>$80.00</td><td class="hl">$240.00</td></tr><tr><td>Binders</td><td>4</td><td>$10.00</td><td class="">$40.00</td></tr></table><p><span>Total</span><span>$380.00</span></p></div>
+    </div>
+  </section>
+
+  <ol class="steps" id="how">
+    <li><h3>Upload</h3><p>Add a PDF invoice. The page is read as an image, by an OCR model.</p></li>
+    <li><h3>Review</h3><p>Check the extracted line items and fix any flagged values.</p></li>
+    <li><h3>Export</h3><p>Download the data as CSV or JSON for your workflow.</p></li>
+  </ol>
+
   <section class="tray" aria-labelledby="tray-h">
-    <h2 id="tray-h">Choose an Invoice</h2>
+    <h2 id="tray-h">No invoice? Try a sample</h2>
     <ul id="samples" class="samples"></ul>
-    <div id="drop" class="drop">
-      <input type="file" id="file" name="file" accept="application/pdf,.pdf" hidden>
-      <button type="button" id="pick" class="btn">Upload a PDF</button>
-      <p><span id="drop-hint" class="drop-hint" hidden>Or drop it here. </span><span id="limits">Checking whether uploads are on…</span></p>
-      <div id="job" class="job" role="status" hidden></div>
-      <div id="ready" class="ready" role="status" hidden></div>
-      <p id="upload-error" class="err" role="alert" hidden></p>
-    </div>
   </section>
 
-  <section class="viewer" aria-label="Invoice page">
-    <div class="viewbar">
-      <p class="file"><span id="filename" translate="no"></span> <a id="source" rel="noopener" hidden>Source</a></p>
-      <div id="pages" class="pages" role="group" aria-label="Pages" hidden></div>
-      <div class="zoom" role="group" aria-label="Zoom">
-        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-      </div>
+  <section class="how" id="accuracy" aria-labelledby="acc-h">
+    <div>
+      <h2 id="acc-h">How accurate it is</h2>
+      <p class="figure">82.4%</p>
     </div>
-    <div id="scroller" class="scroller" tabindex="0" role="region" aria-label="Invoice image, scrollable">
-      <div id="paper" class="paper"></div>
+    <div>
+      <p>of values were correct on 15 invoices it had never seen, in a blind test.</p>
+      <p class="fine">So expect mistakes. That is why each value can be checked against the paper and corrected before you export it. Both models are open, and no paid AI API is involved. The samples show saved results.</p>
+      <p><a href="https://github.com/shivu0070/invoice-extractor" rel="noopener">Read the code and the method</a></p>
     </div>
   </section>
+</div>
 
-  <section class="sheet" id="data" tabindex="-1" aria-label="Extracted data">
-    <div id="notice" class="notice" role="alert" hidden></div>
-    <p id="live" class="sr" role="status"></p>
-    <div id="status" class="status"></div>
-    <form id="form" autocomplete="off" novalidate>
-      <div id="fields" class="fields"></div>
-      <div class="lines-head">
-        <h2 id="lines-h">Line Items</h2>
-        <p id="removed" class="removed" role="status"></p>
-        <button type="button" id="restore-all" class="link" hidden>Restore All Values</button>
-        <button type="button" id="add-row" class="btn small">Add Row</button>
+<div class="work">
+  <div class="filebar">
+    <p class="file"><span id="filename" translate="no"></span> <a id="source" rel="noopener" hidden>Source</a></p>
+    <button type="button" class="issues" id="issues"></button>
+    <button type="button" class="btn" id="to-export">Export</button>
+  </div>
+  <div class="desk">
+    <section class="viewer" aria-labelledby="scan-h">
+      <div class="viewbar">
+        <h2 id="scan-h">Original scan</h2>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        </div>
+        <div id="pages" class="pages" role="group" aria-label="Pages" hidden></div>
       </div>
-      <div class="table-wrap" id="table-wrap" role="region" aria-labelledby="lines-h" tabindex="0"></div>
-      <p id="scroll-hint" class="scroll-hint" hidden>Scroll the table sideways to see every column.</p>
-    </form>
+      <div id="scroller" class="scroller" tabindex="0" role="region" aria-label="Invoice image, scrollable">
+        <div id="paper" class="paper"></div>
+      </div>
+    </section>
+
+    <section class="sheet" id="data" tabindex="-1" aria-labelledby="data-h">
+      <div class="sheet-head">
+        <h2 id="data-h">Extracted data</h2>
+        <div class="views" role="group" aria-label="View">
+          <button type="button" id="as-table" aria-pressed="true">Table</button>
+          <button type="button" id="as-json" aria-pressed="false">JSON</button>
+        </div>
+      </div>
+      <p id="live" class="sr" role="status"></p>
+      <pre id="json-view" class="json-view" tabindex="0" translate="no" hidden></pre>
+      <form id="form" autocomplete="off" novalidate>
+        <div id="who" class="fields"></div>
+        <div class="lines-head">
+          <h2 id="lines-h">Line items</h2>
+          <p id="removed" class="removed" role="status"></p>
+          <button type="button" id="restore-all" class="link" hidden>Restore All Values</button>
+          <button type="button" id="add-row" class="btn small">Add Row</button>
+        </div>
+        <div class="table-wrap" id="table-wrap" role="region" aria-labelledby="lines-h" tabindex="0"></div>
+        <p id="scroll-hint" class="scroll-hint" hidden>Scroll the table sideways to see every column.</p>
+        <div id="status" class="status"></div>
+        <div class="totals">
+          <p class="linesum"><span>Line items add up to</span><b id="linesum"></b></p>
+          <div id="fields" class="fields"></div>
+        </div>
+      </form>
     <section class="export" aria-labelledby="export-h">
       <h2 id="export-h">Export</h2>
       <div class="export-row">
@@ -84,31 +150,11 @@
         <p id="hook-out" class="hook-out" role="status">CSV holds one row per line item. JSON holds everything, with the review status.</p>
       </form>
     </section>
-    <div id="inspect" class="inspect"></div>
-  </section>
-</main>
-
-<section class="how" id="how" aria-labelledby="how-h">
-  <div class="how-in">
-    <div>
-      <h2 id="how-h">How It Works</h2>
-      <ol>
-        <li><h3>Render</h3><p>Your PDF becomes a clean, upright image of each page.</p></li>
-        <li><h3>Read</h3><p>An OCR model turns the image into text and tables.</p></li>
-        <li><h3>Structure</h3><p>A small language model sorts that text into fields and line items, under the invoice’s own headings.</p></li>
-        <li><h3>Repair &amp; Check</h3><p>Ordinary code fixes known slips, adds up the figures and flags what does not agree.</p></li>
-      </ol>
-      <p class="fine">Both models are open, and no paid AI API is involved. The samples show saved results from this pipeline.</p>
-    </div>
-    <div class="score">
-      <h2>How Accurate It Is</h2>
-      <p class="figure">82.4%</p>
-      <p>of values were correct on 15 invoices it had never seen, in a blind test.</p>
-      <p class="fine">So expect mistakes. That is why each value can be checked against the paper and corrected here before you export it.</p>
-      <p><a href="https://github.com/shivu0070/invoice-extractor" rel="noopener">Read the code and the method</a></p>
-    </div>
+      <div id="inspect" class="inspect"></div>
+    </section>
   </div>
-</section>
+</div>
+</main>
 
 <div id="toast" class="toast" role="status"></div>
 <noscript><p class="nojs">This page needs JavaScript to open an invoice.</p></noscript>

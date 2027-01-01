@@ -98,6 +98,21 @@ async function open(id, { push = true, pageNo = 1 } = {}) {
   show();
 }
 
+function setView(name) {
+  if (document.body.dataset.view === name) return;
+  document.body.dataset.view = name;
+  scrollTo({ top: 0, behavior: "instant" });
+}
+
+/** Back to the start page. The open invoice and its edits are kept. */
+function showStart(push) {
+  opening++;
+  notice(null);
+  setView("start");
+  document.title = "Invoice Extractor";
+  if (push) history.pushState({ start: true }, "", location.pathname);
+}
+
 /** The open document stays. Another one may still be on its way, so give that up. */
 function stay() {
   opening++;
@@ -122,6 +137,10 @@ function address() {
 
 function show() {
   page = doc.pages[doc.index];
+  setView("work");
+  $("step-export").className = "";
+  $("step-review").className = "now";
+  showJSON(false);
   $("data").removeAttribute("aria-busy");
   if (ready?.id === doc.id) setReady(null);
   focused = hovered = null;
@@ -194,8 +213,8 @@ function renderFields() {
     return h("div", { class: `field ${f}` }, h("label", { htmlFor: `f-${f}`, text: LABEL[f] }), input,
       h("div", { class: "note", id: `n-${f}` }));
   }));
-  $("fields").replaceChildren(group(["invoice_number", "invoice_date"], "who"),
-    group(["subtotal", "discount", "tax", "total"], "sum"));
+  $("who").replaceChildren(group(["invoice_number", "invoice_date"], "who"));
+  $("fields").replaceChildren(group(["subtotal", "discount", "tax", "total"], "sum"));
 }
 
 /** Figures line up on the right. A leading column of numbers is a position or a count, so it stays left. */
@@ -584,6 +603,11 @@ function renderStatus() {
   viewer.ring(targets);
   paintTray();
   renderPageFlags();
+  const count = open ? Math.max(now.length + p.notes.length, 1) : 0;
+  $("issues").textContent = p.reviewed ? "Reviewed" : p.state === "checking" ? "Checking…" : count ? `${count} ${count === 1 ? "issue" : "issues"} to review` : "No problems found";
+  $("issues").dataset.mood = mood;
+  $("linesum").textContent = p.lineSum === null ? "not checked" : new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p.lineSum);
+  if (!$("json-view").hidden) $("json-view").textContent = asJSON(doc);
 }
 
 function renderPageFlags() {
@@ -656,7 +680,8 @@ function trayItem(s) {
     onclick: (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
-      if (doc?.id === s.id) stay(); else open(s.id);
+      // On a phone the table is below the fold, so go to it.
+      if (doc?.id === s.id && document.body.dataset.view === "work") stay(); else open(s.id);
     } },
   h("img", { src: s.thumb, alt: "", width: 44, height: 62 }),
   h("span", { class: "t" }, h("b", { text: s.title, translate: false }), h("span", { text: s.line }), h("span", { class: "flag" }))));
@@ -694,7 +719,7 @@ function renderUpload() {
   $("drop-hint").hidden = !on;
   $("limits").textContent = !config ? "Uploads are not available right now. Try one of the samples."
     : !on ? "Uploads are off right now. The samples work fully, so try one of those."
-      : `PDF, up to ${config.max_mb}\u00a0MB and ${config.max_pages} pages, ${config.per_hour} an hour. We delete the file after processing.`;
+      : `Up to ${config.max_mb}\u00a0MB and ${config.max_pages} pages, ${config.per_hour} an hour. We delete the file after processing.${config.notice ? ` ${config.notice}` : ""}`;
 }
 $("pick").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", () => { const f = $("file").files[0]; $("file").value = ""; if (f) upload(f); });
@@ -712,6 +737,7 @@ async function upload(file) {
   if (file.size > config.max_mb * 1024 * 1024) return uploadError(`“${file.name}” is larger than ${config.max_mb}\u00a0MB. Upload a smaller PDF.`);
   busy = true;
   setReady(null);
+  if (document.body.dataset.view !== "start") showStart(true);
   let elsewhere = false;
   const watch = new AbortController();
   for (const kind of ["pointerdown", "keydown", "wheel"]) addEventListener(kind, () => { elsewhere = true; }, { signal: watch.signal, passive: true });
@@ -725,7 +751,7 @@ async function upload(file) {
     $("job").querySelector("ol")?.remove();
     clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     $("job").insertBefore(h("ol", {}, steps.map(([, t], i) => h("li", { class: i < at ? "past" : i === at ? "now" : "", "aria-current": i === at ? "step" : null, text: t }))), said);
-    said.textContent = state === "sending" ? "Checking the file… A complex PDF can take a little longer. You can look at the samples meanwhile." : [message, state !== "reading" && "The first run can take a minute or more while the model starts.", "You can look at the samples meanwhile."].filter(Boolean).join(" ");
+    said.textContent = state === "sending" ? "Checking the file… A complex PDF can take a little longer. You can look at the samples meanwhile." : [message, state !== "reading" && "The first invoice after a quiet spell takes about a minute while the model starts.", "You can look at the samples meanwhile."].filter(Boolean).join(" ");
   };
   const clock = h("span", { class: "clock", "aria-hidden": "true" });
   const said = h("p", {});
@@ -808,6 +834,8 @@ const asJSON = (d) => JSON.stringify(toPayload(d, verdict), null, 2);
 async function exporting(run) {
   const d = doc;
   if (!d) return;
+  $("step-review").className = "done";
+  $("step-export").className = "now";
   if (d.pages.some((p) => p.state !== "ok")) toast("Checking your last edit first…");
   const checked = await settled(d);
   try { toast((await run(d)) + (checked ? "" : " The last edit could not be checked, so look it over.")); } catch (e) { toast(e.message); }
@@ -888,13 +916,14 @@ addEventListener("beforeunload", (e) => {
 
 const wanted = () => {
   const q = new URLSearchParams(location.search);
-  return [q.get("invoice") || DEFAULT_ID, { push: false, pageNo: parseInt(q.get("page"), 10) || 1 }];
+  return [q.get("invoice"), { push: false, pageNo: parseInt(q.get("page"), 10) || 1 }];
 };
 /** "How It Works" and the skip link only move within the page. Their history entries get the open
     document's name, so that Back finds it. */
 function moved(state) {
-  if (!state) return doc && remember(false);
-  if (state.id === doc?.id && state.page === doc.index + 1) return stay();
+  if (state?.start) return showStart(false);
+  if (!state) return document.body.dataset.view === "work" && doc && remember(false);
+  if (state.id === doc?.id && state.page === doc.index + 1) { setView("work"); return stay(); }
   if (state.id.startsWith("upload-") && !docs.has(state.id)) {
     remember(false);
     return notice("That upload is no longer here. Upload the PDF again to see it.");
@@ -910,4 +939,22 @@ async function loadSamples() {
 }
 loadSamples();
 api("/api/config").then((c) => { config = c; }, () => {}).then(renderUpload);
-open(...wanted());
+// Nothing is opened for a new visitor: the page starts with the place to load an invoice.
+if (wanted()[0]) open(...wanted());
+else history.replaceState({ start: true }, "", location.pathname + location.hash);
+
+$("new").addEventListener("click", () => showStart(true));
+$("home").addEventListener("click", (e) => { e.preventDefault(); showStart(true); });
+$("try").addEventListener("click", () => open(DEFAULT_ID));
+$("issues").addEventListener("click", () => { showJSON(false); $("status").scrollIntoView({ block: "center" }); });
+$("to-export").addEventListener("click", () => { document.querySelector(".export").scrollIntoView({ block: "center" }); $("csv").focus({ preventScroll: true }); });
+$("as-table").addEventListener("click", () => showJSON(false));
+$("as-json").addEventListener("click", () => showJSON(true));
+
+function showJSON(on) {
+  $("json-view").hidden = !on;
+  $("form").hidden = on;
+  $("as-json").setAttribute("aria-pressed", String(on));
+  $("as-table").setAttribute("aria-pressed", String(!on));
+  if (on && doc) $("json-view").textContent = asJSON(doc);
+}

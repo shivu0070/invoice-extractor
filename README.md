@@ -3,6 +3,8 @@
 PDF invoice → JSON line items. **Layout-independent**: no table detection, no column geometry,
 no per-document repair code.
 
+**[Live demo](https://shivu0070--invoice-extractor-web.us-east.modal.run)** · [Case study](CASE_STUDY.md)
+
 What has been done, why, and what is left: [PROGRESS.md](PROGRESS.md).
 
 ```
@@ -122,13 +124,19 @@ docker run --rm -p 127.0.0.1:8000:8000 invoice-extractor
 ```
 
 `docker build --target test .` runs the tests inside the image. The image has been built and tested
-on Linux on Modal, with three uploads read by the real models on a T4. `docker compose up` itself
-has not been run yet.
+on Linux on Modal, with three uploads read by the real models on a T4. `docker compose up` runs on
+GitHub Actions, where one made-up invoice is read on the CPU. The GPU file has not been run.
 
 ## Run it on Modal
 
-`modal_app.py` runs both models on a cloud GPU that shuts down when idle. **It uploads the PDFs
-to Modal**, so use it only for documents you are allowed to send there.
+`modal_app.py` runs both models on a cloud GPU that shuts down when idle, with the demo page in front
+of it. **It uploads the PDFs to Modal**, so use it only for documents you are allowed to send there.
+
+`modal deploy modal_app.py` publishes the page. To bound the bill it uses one GPU at a time and reads
+at most 8 uploads a day for all visitors together (`UPLOADS_PER_DAY`). The first upload after a quiet
+spell took 64 seconds and the next 31, on a 2-page invoice.
+
+To run a folder of invoices without the page:
 
 ```
 pip install modal
@@ -150,7 +158,7 @@ The tests use a stand-in model server, so they need neither Ollama nor a GPU.
 - Every push and pull request: the tests run inside the Docker image.
 - A push to `main` whose tests pass deploys `modal_app.py`. It needs the repository secrets
   `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`; without them the deploy is skipped with a warning.
-  This deploys the model code only. It is not a public web page.
+  This updates the live demo.
 - When the Docker files change: `docker compose up` is started and one made-up invoice is read.
 
 ## Scoring

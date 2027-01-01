@@ -393,7 +393,8 @@ def create_app(extract=None, settings: Settings | None = None) -> FastAPI:
     @app.get("/api/config")
     def config():
         return {"uploads": "on" if extract else "off", "max_mb": s.max_mb,
-                "max_pages": s.max_pages, "per_hour": s.uploads_per_hour}
+                "max_pages": s.max_pages, "per_hour": s.uploads_per_hour,
+                "notice": getattr(extract, "notice", "")}
 
     @app.get("/api/samples")
     def sample_list():

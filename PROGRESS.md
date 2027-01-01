@@ -24,10 +24,10 @@ Both models are open and fit a 4 GB graphics card. No paid AI API is used.
 | Step | Status |
 |---|---|
 | 1. Measure accuracy on unseen invoices and fix what matters | Done |
-| 2. Server and demo page | Done; design approved. Public uploads still need Modal |
-| 3. Docker, so a client can run it themselves | Written and image tested; `docker compose up` not run |
-| 4. GitHub Actions: test every push, deploy from main | Written; not yet run on GitHub |
-| 5. Deploy, test as a visitor, case study, portfolio link | Not started |
+| 2. Server and demo page | Done; redesigned as a start page and a review screen |
+| 3. Docker, so a client can run it themselves | Done; the GPU file has not been run |
+| 4. GitHub Actions: test every push, deploy from main | Tests pass on GitHub; deploy waits for the Modal token |
+| 5. Deploy, test as a visitor, case study, portfolio link | [Live](https://shivu0070--invoice-extractor-web.us-east.modal.run); portfolio link not published |
 
 ## What we did, and why
 
@@ -88,24 +88,28 @@ A separate review of the page and server found 12 problems. All 12 were fixed.
 ## What is left
 
 **Step 2, to finish**
-- [x] Owner's review of the design
+- [x] Owner's review of the design, then a redesign to the owner's mockups
 - [x] Try real uploads with the real models (three, through the server's API on Linux)
-- [ ] Connect public uploads to Modal
+- [x] Connect public uploads to Modal, at most 8 a day
 
 **Step 3, Docker**
 - [x] Dockerfile and compose file, with a memory limit
 - [x] Run the tests on Linux: all 270 passed inside the image
-- [ ] Run `docker compose up` on a machine with Docker, including the GPU file
+- [x] Run `docker compose up`: passed on GitHub Actions, CPU only
+- [ ] Run it with the GPU file on a machine with Docker
 
 **Step 4, GitHub Actions**
 - [x] Workflows written: tests on every push, deploy from main, a compose check
-- [ ] Push them and see them pass
+- [x] Push them and see them pass (1 January 2027)
 - [ ] The owner adds the Modal token as the secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`
 
 **Step 5, go live**
-- [ ] Deploy and test as a visitor, including Safari, Firefox and a real phone
+- [x] Deploy and test as a visitor: samples, an upload, an edit, a phone-sized window
+- [ ] Test Safari, Firefox and a real phone
 - [ ] Send a webhook to a real address
-- [ ] One-page case study and the portfolio link
+- [x] One-page [case study](CASE_STUDY.md)
+- [ ] Publish the portfolio link
+- [ ] Set a spend budget in Modal's settings, as a second limit
 
 **Worth doing for accuracy**
 - [ ] A second blind test on new invoices: the biggest repair came after the first one
@@ -123,7 +127,7 @@ A separate review of the page and server found 12 problems. All 12 were fixed.
 ## Rules we keep
 
 - Real business invoices stay out of this repo, the demo and the cloud. Only published samples are used.
-- Cloud GPU work stays inside a small budget, one GPU at a time. Testing had cost about $0.47 by
+- Cloud GPU work stays inside a small budget, one GPU at a time. Testing had cost about $0.61 by
   1 January 2027.
 - Every accuracy figure says what it was measured on.
 

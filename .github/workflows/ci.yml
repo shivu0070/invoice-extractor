@@ -40,7 +40,7 @@ jobs:
         if: env.MODAL_TOKEN_ID != '' && env.MODAL_TOKEN_SECRET != ''
         with:
           python-version: "3.11"
-      # Deploying costs an image build at most. No GPU starts until something calls the app.
+      # A deploy costs little: a GPU runs only if the model image changed, to warm it up.
       - name: Deploy
         if: env.MODAL_TOKEN_ID != '' && env.MODAL_TOKEN_SECRET != ''
         run: |
